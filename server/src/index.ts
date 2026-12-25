@@ -6,7 +6,7 @@ let uri = process.env.MONGODB_URI;
 if (!uri) {
   if (process.env.NODE_ENV === "production") throw new Error("MONGODB_URI is required in production.");
   const { MongoMemoryServer } = await import("mongodb-memory-server");
-  uri = (await MongoMemoryServer.create()).getUri();
+  uri = (await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } })).getUri();
   console.log("No MONGODB_URI set: using a temporary database. Data is lost when the server stops.");
 }
 await mongoose.connect(uri);
