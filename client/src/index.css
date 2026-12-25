@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --color-paper: #f8faf9;
+  --color-ink: #17231f;
+  --color-soft: #52615b;
+  --color-rule: #d3ddd8;
+  --color-accent: #0b6b57;
+  --color-tint: #e4f1ec;
+  --color-problem: #9b2c1f;
+}
+
+@layer base {
+  body { @apply bg-paper text-ink font-sans text-[1.0625rem] leading-relaxed; }
+  h1 { @apply text-3xl font-bold leading-tight tracking-tight text-balance; }
+  h2 { @apply text-xl font-bold leading-snug; }
+  :focus-visible { @apply outline-3 outline-offset-2 outline-accent; }
+  button:not(:disabled), label:has(input[type="radio"], input[type="checkbox"]) { cursor: pointer; }
+}
