@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import type { PathData, Stage } from "../api";
 import { usePath } from "../state";
 import { AboutStage } from "./AboutStage";
+import { GapsStage } from "./GapsStage";
+import { LearnStage } from "./LearnStage";
 import { RoleStage } from "./RoleStage";
 
 const LABEL = { done: "Finished", open: "You are here", locked: "Locked" };
 
 export function MyPathPage() {
   const { path, setPath } = usePath();
-  const [shown, setShown] = useState(path.currentStage);
+  const [shown, setShown] = useState(Math.min(Number(useLocation().state?.stage) || path.currentStage, path.currentStage));
   const panel = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
 
@@ -39,14 +42,16 @@ export function MyPathPage() {
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <h2 className={s.state === "locked" ? "text-soft" : ""}>{s.name}</h2>
                 {s.state !== "locked" && !isShown
-                  ? <button className="min-h-11 font-bold text-accent underline underline-offset-4" onClick={() => show(s.number)}>{s.state === "done" ? "Edit" : "Continue"}<span className="sr-only"> {s.name}</span></button>
-                  : <span className={s.state === "open" ? "font-bold text-accent" : "text-soft"}>{LABEL[s.state]}</span>}
+                  ? <button className="min-h-11 font-bold text-accent underline underline-offset-4" onClick={() => show(s.number)}>{s.state === "open" ? "Continue" : s.number < 3 ? "Edit" : "Open"}<span className="sr-only"> {s.name}</span></button>
+                  : <span className={s.state === "open" ? "font-bold text-accent" : "text-soft"}>{s.number === 4 && s.state === "done" && path.plan?.thisWeek.length ? "Tasks left" : LABEL[s.state]}</span>}
               </div>
               {s.state === "locked" && <p className="text-soft">{s.note}</p>}
               {s.state === "done" && !isShown && <p className="text-soft">{summary(s, path)}</p>}
               {isShown && (
                 <div ref={panel} tabIndex={-1} className="mt-4 outline-none" role="group" aria-label={s.name}>
-                  {s.number === 1 ? <AboutStage onSaved={saved} /> : s.number === 2 ? <RoleStage onSaved={saved} /> : <ComingSoon />}
+                  {s.number === 1 ? <AboutStage onSaved={saved} /> : s.number === 2 ? <RoleStage onSaved={saved} />
+                    : s.number === 3 ? <GapsStage key={path.role?.id} onPlan={(p) => { setPath(p); show(4); }} />
+                    : s.number === 4 ? <LearnStage /> : <p><strong>Coming soon.</strong> This stop will help you build an honest resume and practise interviews.</p>}
                 </div>
               )}
             </li>
@@ -59,21 +64,7 @@ export function MyPathPage() {
 
 function summary(s: Stage, p: PathData) {
   if (s.number === 2) return p.role?.name;
-  return p.startedWith === "resume" ? `Started with a resume, ${p.skills.length} ${p.skills.length === 1 ? "skill" : "skills"} confirmed` : "Started from scratch";
-}
-
-function ComingSoon() {
-  const { path } = usePath();
-  return (
-    <div className="max-w-prose space-y-4">
-      <p><strong>Coming soon.</strong> This stop will compare your skills with real job postings for {path.role?.name}.</p>
-      {path.nextSkills.length > 0 && (
-        <div>
-          <p>Until then, a good place to begin:</p>
-          <ol className="mt-2 list-decimal pl-6 font-bold">{path.nextSkills.map((s) => <li key={s.id}>{s.name}</li>)}</ol>
-          <p className="mt-2 text-soft">This is our own starter order, not based on job postings yet.</p>
-        </div>
-      )}
-    </div>
-  );
+  if (s.number === 3) return p.postings.total ? `Based on ${p.postings.total} job ${p.postings.total === 1 ? "posting" : "postings"}` : "Based on our starter order";
+  if (s.number === 4) return p.plan?.thisWeek.length ? "You still have tasks to do" : "All tasks finished";
+  return p.startedWith === "resume" ? `Started with a resume, ${p.resumeSkills.length} ${p.resumeSkills.length === 1 ? "skill" : "skills"} confirmed` : "Started from scratch";
 }

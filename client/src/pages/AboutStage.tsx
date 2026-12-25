@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, messageOf, type Named, type PathData } from "../api";
 import { usePath } from "../state";
-import { Button, Problem, choice, field, primary, quiet } from "../ui";
+import { Button, HoursField, Problem, choice, field, primary, quiet } from "../ui";
 
 type Way = "resume" | "scratch" | null;
 interface Props { onSaved: (p: PathData) => void }
@@ -33,8 +33,9 @@ export function AboutStage({ onSaved }: Props) {
 function ResumeWay({ onSaved }: Props) {
   const { path, catalog } = usePath();
   const editing = path.startedWith === "resume";
-  const [listed, setListed] = useState<Named[] | null>(editing ? path.skills : null);
-  const [ticked, setTicked] = useState(new Set(path.skills.map((s) => s.id)));
+  const [listed, setListed] = useState<Named[] | null>(editing ? path.resumeSkills : null);
+  const [ticked, setTicked] = useState(new Set(path.resumeSkills.map((s) => s.id)));
+  const [hours, setHours] = useState(String(path.hoursPerWeek ?? ""));
   const [foundCount, setFoundCount] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,7 +48,7 @@ function ResumeWay({ onSaved }: Props) {
       const form = new FormData();
       form.append("resume", file);
       const { found } = await api<{ found: Named[] }>("POST", "/path/resume", form);
-      const known = new Map([...(listed ?? path.skills), ...found].map((s) => [s.id, s]));
+      const known = new Map([...(listed ?? path.resumeSkills), ...found].map((s) => [s.id, s]));
       setListed([...known.values()]);
       setTicked((t) => new Set([...t, ...found.map((s) => s.id)]));
       setFoundCount(found.length);
@@ -56,7 +57,7 @@ function ResumeWay({ onSaved }: Props) {
   async function confirm(e: FormEvent) {
     e.preventDefault();
     setBusy(true); setError("");
-    try { onSaved(await api<PathData>("PUT", "/path/about/resume", { skillIds: [...ticked] })); }
+    try { onSaved(await api<PathData>("PUT", "/path/about/resume", { skillIds: [...ticked], hoursPerWeek: Number(hours) })); }
     catch (err) { setError(messageOf(err)); setBusy(false); }
   }
   const toggle = (id: string) => setTicked((t) => { const n = new Set(t); if (!n.delete(id)) n.add(id); return n; });
@@ -92,6 +93,7 @@ function ResumeWay({ onSaved }: Props) {
           }}><option value="">Choose a skill</option>{rest.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         </label>
       )}
+      <HoursField value={hours} onChange={setHours} />
       <Problem>{error}</Problem>
       <Button busy={busy}>{ticked.size ? "Confirm skills" : "Continue without skills"}</Button>
       <div className="border-t border-rule pt-5">{picker}</div>
@@ -107,6 +109,7 @@ const QUESTIONS = [
 
 function ScratchWay({ onSaved }: Props) {
   const { path } = usePath();
+  const [hours, setHours] = useState(String(path.hoursPerWeek ?? ""));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -115,7 +118,7 @@ function ScratchWay({ onSaved }: Props) {
     setBusy(true); setError("");
     try {
       onSaved(await api<PathData>("PUT", "/path/about/scratch", {
-        year: f.get("year"), experience: f.get("experience"), interest: f.get("interest"), hoursPerWeek: Number(f.get("hoursPerWeek")),
+        year: f.get("year"), experience: f.get("experience"), interest: f.get("interest"), hoursPerWeek: Number(hours),
       }));
     } catch (err) { setError(messageOf(err)); setBusy(false); }
   }
@@ -128,9 +131,7 @@ function ScratchWay({ onSaved }: Props) {
           ))}</div>
         </fieldset>
       ))}
-      <label className="block font-bold">How many hours a week are you free to learn?
-        <input className={`${field} mt-1 max-w-32 font-normal`} type="number" inputMode="numeric" name="hoursPerWeek" min={1} max={60} step={1} required defaultValue={path.answers?.hoursPerWeek} />
-      </label>
+      <HoursField value={hours} onChange={setHours} />
       <Problem>{error}</Problem>
       <Button busy={busy}>Save and see roles</Button>
     </form>
