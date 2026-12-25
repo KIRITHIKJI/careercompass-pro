@@ -11,6 +11,13 @@ export function Button({ busy, children, ...rest }: ButtonHTMLAttributes<HTMLBut
 export function Problem({ children }: { children?: ReactNode }) {
   return <div role="alert">{children && <p className="border-l-4 border-problem pl-3 font-bold text-problem">{children}</p>}</div>;
 }
+export function HoursField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="block font-bold">How many hours a week are you free to learn?
+      <input className={`${field} mt-1 max-w-32 font-normal`} type="number" inputMode="numeric" min={1} max={60} step={1} required value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
 export function Loading({ what }: { what: string }) {
   return <p role="status" className="py-10 text-soft">Loading {what}…</p>;
 }

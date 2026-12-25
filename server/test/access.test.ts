@@ -49,6 +49,8 @@ describe("one user can never reach another user's data", () => {
   it.each([
     ["get", "/api/path"], ["get", "/api/catalog"], ["get", "/api/auth/me"], ["post", "/api/path/resume"],
     ["put", "/api/path/about/resume"], ["put", "/api/path/about/scratch"], ["put", "/api/path/role"],
+    ["get", "/api/path/gaps"], ["get", "/api/path/gaps/react"], ["post", "/api/path/postings"], ["delete", "/api/path/postings/x"],
+    ["post", "/api/path/plan"], ["put", "/api/path/tasks/html"], ["delete", "/api/path/tasks/html"],
   ] as const)("%s %s needs a login", async (method, url) => {
     await request(createApp())[method](url).expect(401);
   });
@@ -56,7 +58,7 @@ describe("one user can never reach another user's data", () => {
   it("every route touches only the signed-in user, even when another id is sent", async () => {
     const asha = await newStudent();
     const ravi = await newStudent(asha.app);
-    await asha.agent.put("/api/path/about/resume").send({ skillIds: ["python"] }).expect(200);
+    await asha.agent.put("/api/path/about/resume").send({ skillIds: ["python"], hoursPerWeek: 5 }).expect(200);
     await asha.agent.put("/api/path/role").send({ roleId: "backend" }).expect(200);
     const ashaId = String((await User.findOne({ email: asha.email }))!._id);
     const before = (await Progress.findOne({ userId: ashaId }))!.toObject();
@@ -68,8 +70,8 @@ describe("one user can never reach another user's data", () => {
     await ravi.agent.get(`/api/path/${ashaId}`).expect(404);
 
     // Changing: an extra id in the body is refused, one in the URL is ignored
-    await ravi.agent.put("/api/path/about/resume").send({ skillIds: ["java"], userId: ashaId }).expect(400);
-    await ravi.agent.put(`/api/path/about/resume?userId=${ashaId}`).send({ skillIds: ["java"] }).expect(200);
+    await ravi.agent.put("/api/path/about/resume").send({ skillIds: ["java"], hoursPerWeek: 5, userId: ashaId }).expect(400);
+    await ravi.agent.put(`/api/path/about/resume?userId=${ashaId}`).send({ skillIds: ["java"], hoursPerWeek: 5 }).expect(200);
     await ravi.agent.put(`/api/path/about/scratch?userId=${ashaId}`).send(SCRATCH).expect(200);
     await ravi.agent.put(`/api/path/role?userId=${ashaId}`).send({ roleId: "frontend" }).expect(200);
     await ravi.agent.post("/api/path/resume").field("userId", ashaId)
