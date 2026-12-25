@@ -15,7 +15,7 @@ describe("I have a resume", () => {
     expect(ids(up.body.found)).toEqual(["javascript", "react", "mongodb", "git"]);
     expect((await agent.get("/api/path")).body.skills).toEqual([]);
 
-    const done = await agent.put("/api/path/about/resume").send({ skillIds: ["react", "git"] }).expect(200);
+    const done = await agent.put("/api/path/about/resume").send({ skillIds: ["react", "git"], hoursPerWeek: 5 }).expect(200);
     expect(ids(done.body.skills)).toEqual(["react", "git"]);
     expect(done.body.skills[0]).toMatchObject({ status: "learning", source: "resume" });
     expect(done.body.currentStage).toBe(2);
@@ -36,7 +36,7 @@ describe("I have a resume", () => {
 
   it("refuses skills outside the approved list", async () => {
     const { agent } = await newStudent();
-    await agent.put("/api/path/about/resume").send({ skillIds: ["telepathy"] }).expect(400);
+    await agent.put("/api/path/about/resume").send({ skillIds: ["telepathy"], hoursPerWeek: 5 }).expect(400);
   });
 });
 
@@ -82,7 +82,7 @@ describe("stage locking", () => {
 
   it("keeps skills and answers when the role or stage 1 is changed", async () => {
     const { agent } = await newStudent();
-    await agent.put("/api/path/about/resume").send({ skillIds: ["react", "git"] });
+    await agent.put("/api/path/about/resume").send({ skillIds: ["react", "git"], hoursPerWeek: 5 });
     await agent.put("/api/path/role").send({ roleId: "frontend" });
     const changed = await agent.put("/api/path/role").send({ roleId: "data-analyst" }).expect(200);
     expect(ids(changed.body.skills)).toEqual(["react", "git"]);
